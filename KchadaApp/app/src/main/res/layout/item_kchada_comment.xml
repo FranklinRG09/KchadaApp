@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="top"
+    android:paddingTop="7dp"
+    android:paddingBottom="9dp">
+
+    <FrameLayout
+        android:layout_width="38dp"
+        android:layout_height="38dp">
+
+        <TextView
+            android:id="@+id/commentAvatarInitial"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_comment_avatar"
+            android:gravity="center"
+            android:text="U"
+            android:textColor="@color/k_white"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:importantForAccessibility="no" />
+
+        <ImageView
+            android:id="@+id/commentAvatarPhoto"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="Fotografía del autor"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="10dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_comment_bubble"
+            android:paddingStart="13dp"
+            android:paddingEnd="13dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="11dp">
+
+            <TextView
+                android:id="@+id/commentAuthorName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Nombre del usuario"
+                android:textColor="@color/k_text"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/commentText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:text="Contenido del comentario"
+                android:textColor="@color/k_text"
+                android:textSize="13sp"
+                android:lineSpacingExtra="3dp"
+                android:breakStrategy="high_quality" />
+
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/commentDate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="5dp"
+            android:textColor="@color/k_secondary"
+            android:textSize="11sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
+    </LinearLayout>
+
+</LinearLayout>

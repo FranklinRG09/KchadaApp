@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="k_yellow">#F0DC00</color>
+    <color name="k_blue">#34449B</color>
+    <color name="k_background">#D3D3D3</color>
+    <color name="k_card">#F3F3F3</color>
+    <color name="k_field">#FAFAFA</color>
+    <color name="k_text">#151515</color>
+    <color name="k_secondary">#686868</color>
+    <color name="k_border">#929292</color>
+    <color name="k_tab_off">#D6D6D6</color>
+    <color name="k_white">#FFFFFF</color>
+    <color name="k_error">#DC4545</color>
+    <color name="k_surface">#F2F2F2</color>
+    <color name="k_icon_stroke">#202020</color>
+    <color name="k_reaction_active">#34449B</color>
+    <color name="k_nav_icon">#F0DC00</color>
+</resources>

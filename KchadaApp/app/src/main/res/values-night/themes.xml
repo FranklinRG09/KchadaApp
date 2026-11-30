@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.Kchada"
+        parent="Theme.MaterialComponents.DayNight.NoActionBar">
+
+        <item name="colorPrimary">@color/k_blue</item>
+        <item name="colorPrimaryVariant">@color/k_blue</item>
+        <item name="colorSecondary">@color/k_yellow</item>
+        <item name="android:statusBarColor">@color/k_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">@color/k_background</item>
+        <item name="android:windowBackground">@color/k_background</item>
+
+    </style>
+
+</resources>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <group android:checkableBehavior="single">
+
+        <item
+            android:id="@+id/drawerHome"
+            android:title="Inicio"/>
+
+        <item
+            android:id="@+id/drawerExplore"
+            android:title="Explorar"/>
+
+        <item
+            android:id="@+id/drawerMessages"
+            android:title="Mensajes"/>
+
+        <item
+            android:id="@+id/drawerCreate"
+            android:title="Nueva publicación"/>
+
+        <item
+            android:id="@+id/drawerNotifications"
+            android:title="Notificaciones"/>
+
+        <item
+            android:id="@+id/drawerProfile"
+            android:title="Mi perfil"/>
+
+    </group>
+
+    <group>
+
+        <item
+            android:id="@+id/drawerTheme"
+            android:title="Cambiar modo oscuro"/>
+
+        <item
+            android:id="@+id/drawerLogout"
+            android:title="Cerrar sesión"/>
+
+    </group>
+
+</menu>
