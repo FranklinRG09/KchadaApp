@@ -36,6 +36,10 @@ public class PostRepository {
         return Optional.ofNullable(PostDocument.fromSnapshot(snapshot));
     }
 
+    public List<PostDocument> findVisible() {
+        return loadVisible();
+    }
+
     public List<PostDocument> findActive(int limit, String after) {
         if (limit < 1 || limit > 50) {
             throw new IllegalArgumentException("El límite debe estar entre 1 y 50");

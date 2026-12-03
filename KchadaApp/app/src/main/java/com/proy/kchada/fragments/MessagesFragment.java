@@ -26,6 +26,9 @@ import com.proy.kchada.R;
 import com.proy.kchada.activities.ChatActivity;
 import com.proy.kchada.chat.ChatAdapter;
 import com.proy.kchada.chat.ChatClient;
+import com.proy.kchada.chat.ChatRealtimeClient;
+import com.proy.kchada.offline.NetworkState;
+import com.proy.kchada.offline.OfflineEvents;
 import com.proy.kchada.chat.ChatItem;
 import com.proy.kchada.marketplace.FriendlyError;
 import com.proy.kchada.offline.PendingMessageStore;
@@ -43,8 +46,6 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 public class MessagesFragment extends Fragment {
-
-    private static final long REFRESH_INTERVAL = 5000L;
 
     private RecyclerView recyclerChats;
     private ProgressBar progressChats;
@@ -73,32 +74,15 @@ public class MessagesFragment extends Fragment {
     private final Map<String, String> partnerPhotos =
             new HashMap<>();
 
-    private final Handler handler =
-            new Handler(Looper.getMainLooper());
-
     private boolean screenVisible = false;
     private boolean loading = false;
     private boolean firstLoad = true;
-
     private int requestVersion = 0;
-
     private String lastChatsSnapshot = null;
-
-    private final Runnable refreshTask = new Runnable() {
-        @Override
-        public void run() {
-
-            if (!screenVisible || !viewReady()) {
-                return;
-            }
-
-            loadChats(false);
-
-            handler.postDelayed(
-                    this,
-                    REFRESH_INTERVAL
-            );
-        }
+    private ChatRealtimeClient realtime;
+    private final OfflineEvents.Listener offlineListener = path -> {
+        if (screenVisible && (path.equals("network-connected")
+                || path.startsWith("message-synced:") || path.equals("/api/chats"))) loadChats(false);
     };
 
     @Nullable
@@ -127,6 +111,9 @@ public class MessagesFragment extends Fragment {
         edtSearchChats =
                 root.findViewById(R.id.edtSearchChats);
 
+        realtime = new ChatRealtimeClient(requireContext(), chatId -> {
+            if (screenVisible) loadChats(false);
+        });
         adapter = new ChatAdapter(chat -> {
 
             Intent intent = new Intent(
@@ -190,14 +177,9 @@ public class MessagesFragment extends Fragment {
 
         screenVisible = true;
 
-        handler.removeCallbacks(refreshTask);
-
         loadChats(firstLoad);
-
-        handler.postDelayed(
-                refreshTask,
-                REFRESH_INTERVAL
-        );
+        if (realtime != null) realtime.start();
+        OfflineEvents.register(offlineListener);
     }
 
     @Override
@@ -205,7 +187,8 @@ public class MessagesFragment extends Fragment {
 
         screenVisible = false;
 
-        handler.removeCallbacks(refreshTask);
+        if (realtime != null) realtime.stop();
+        OfflineEvents.unregister(offlineListener);
 
         requestVersion++;
 
@@ -241,7 +224,7 @@ public class MessagesFragment extends Fragment {
 
         chatsCall = ChatClient.api(
                 requireContext()
-        ).myChats();
+        ).myChats(50);
 
         chatsCall.enqueue(new Callback<JsonArray>() {
 
@@ -311,6 +294,7 @@ public class MessagesFragment extends Fragment {
                 }
 
                 loadDetails(chats);
+                prefetchMessages(chats);
                 firstLoad = false;
 
                 if (chats.isEmpty()) {
@@ -345,6 +329,29 @@ public class MessagesFragment extends Fragment {
                 }
             }
         });
+    }
+
+    private void prefetchMessages(List<ChatItem> chats) {
+        if (!NetworkState.hasNetwork(requireContext())) return;
+        com.proy.kchada.offline.OfflineSnapshotStore snapshots =
+                new com.proy.kchada.offline.OfflineSnapshotStore(requireContext());
+        int checked = 0;
+        for (ChatItem chat : chats) {
+            if (checked++ >= 20) break;
+            String base = com.proy.kchada.network.ApiConfig.BASE_URL + "api/chats/" + chat.id;
+            if (snapshots.get(base) == null) {
+                ChatClient.api(requireContext()).getChat(chat.id).enqueue(new Callback<JsonObject>() {
+                    @Override public void onResponse(@NonNull Call<JsonObject> call, @NonNull Response<JsonObject> response) {}
+                    @Override public void onFailure(@NonNull Call<JsonObject> call, @NonNull Throwable error) {}
+                });
+            }
+            if (snapshots.get(base + "/messages?limit=30") == null) {
+                ChatClient.api(requireContext()).messages(chat.id, 30, null).enqueue(new Callback<JsonArray>() {
+                    @Override public void onResponse(@NonNull Call<JsonArray> call, @NonNull Response<JsonArray> response) {}
+                    @Override public void onFailure(@NonNull Call<JsonArray> call, @NonNull Throwable error) {}
+                });
+            }
+        }
     }
 
     private void updatePendingPreviews() {
@@ -561,7 +568,7 @@ public class MessagesFragment extends Fragment {
 
         screenVisible = false;
 
-        handler.removeCallbacks(refreshTask);
+        if (realtime != null) realtime.stop();
 
         requestVersion++;
 
@@ -584,6 +591,7 @@ public class MessagesFragment extends Fragment {
         postTitles.clear();
 
         lastChatsSnapshot = null;
+        realtime = null;
 
         firstLoad = true;
         loading = false;

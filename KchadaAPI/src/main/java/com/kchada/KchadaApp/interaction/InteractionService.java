@@ -144,7 +144,8 @@ public class InteractionService {
                 repository.createComment(
                         postId,
                         userId,
-                        text
+                        text,
+                        request.clientCommentId()
                 );
 
         PostDocument post = requirePost(postId);

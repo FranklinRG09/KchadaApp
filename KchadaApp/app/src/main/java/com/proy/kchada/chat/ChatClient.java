@@ -9,12 +9,12 @@ import java.util.concurrent.TimeUnit;
 
 import okhttp3.OkHttpClient;
 import com.proy.kchada.offline.OfflineSnapshotInterceptor;
+import com.proy.kchada.offline.OfflineMutationInterceptor;
+import com.proy.kchada.network.ApiConfig;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
 public final class ChatClient {
-    private static final String USB_URL =
-            "https://api.18.234.239.84.sslip.io";
 
     private static volatile ChatApi api;
 
@@ -73,7 +73,8 @@ public final class ChatClient {
                                                 builder.build()
                                         );
                                     })
-                                    .addInterceptor(new OfflineSnapshotInterceptor(appContext))
+                                    .addInterceptor(new OfflineMutationInterceptor(appContext))
+                            .addInterceptor(new OfflineSnapshotInterceptor(appContext))
                                     .build();
 
                     Retrofit retrofit =
@@ -95,6 +96,6 @@ public final class ChatClient {
 
     private static String baseUrl() {
 
-        return USB_URL;
+        return ApiConfig.BASE_URL;
     }
 }

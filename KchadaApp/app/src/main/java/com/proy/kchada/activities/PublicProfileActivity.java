@@ -227,8 +227,15 @@ public class PublicProfileActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) return;
                 requestPending = false;
                 if (response.isSuccessful() && response.body() != null) {
-                    profile = response.body();
-                    renderProfile();
+                    if ("true".equalsIgnoreCase(response.headers().get("X-Kchada-Queued"))) {
+                        profile.addProperty("following", !following);
+                        renderProfile();
+                        showState("Cambio guardado localmente · pendiente de sincronización");
+                    } else {
+                        profile = response.body();
+                        renderProfile();
+                        state.setVisibility(View.GONE);
+                    }
                 } else {
                     follow.setEnabled(true);
                     showState(FriendlyError.fromResponse(response));

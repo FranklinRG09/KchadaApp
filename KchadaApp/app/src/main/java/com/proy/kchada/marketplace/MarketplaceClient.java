@@ -8,6 +8,8 @@ import com.proy.kchada.security.SessionManager;
 import java.util.concurrent.TimeUnit;
 import okhttp3.OkHttpClient;
 import com.proy.kchada.offline.OfflineSnapshotInterceptor;
+import com.proy.kchada.offline.OfflineMutationInterceptor;
+import com.proy.kchada.network.ApiConfig;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
@@ -22,7 +24,7 @@ public final class MarketplaceClient {
                 if (api == null) {
                     Context appContext = context.getApplicationContext();
                     SessionManager session = new SessionManager(appContext);
-                    String baseUrl = "https://api.18.234.239.84.sslip.io";
+                    String baseUrl = ApiConfig.BASE_URL;
                     OkHttpClient client = new OkHttpClient.Builder()
                             .connectTimeout(12, TimeUnit.SECONDS)
                             .readTimeout(20, TimeUnit.SECONDS)
@@ -35,6 +37,7 @@ public final class MarketplaceClient {
                                 }
                                 return chain.proceed(request.build());
                             })
+                            .addInterceptor(new OfflineMutationInterceptor(appContext))
                             .addInterceptor(new OfflineSnapshotInterceptor(appContext))
                             .build();
                     api = new Retrofit.Builder()

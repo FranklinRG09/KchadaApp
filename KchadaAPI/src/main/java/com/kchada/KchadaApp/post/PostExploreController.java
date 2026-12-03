@@ -24,12 +24,14 @@ public class PostExploreController {
     public ResponseEntity<List<PostResponse>> explore(
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String department,
+            @RequestParam(required = false, name = "q") String search,
             @RequestParam(defaultValue = "20") int limit) {
 
         return ResponseEntity.ok(
                 exploreService.explore(
                         category,
                         department,
+                        search,
                         limit
                 )
         );

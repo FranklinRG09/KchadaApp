@@ -26,6 +26,7 @@ public interface MarketApi {
     Call<JsonArray> explore(
             @Query("category") String category,
             @Query("department") String department,
+            @Query("q") String search,
             @Query("limit") int limit
     );
 

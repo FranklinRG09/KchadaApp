@@ -35,13 +35,15 @@ public class SecurityConfig {
 
             response.setStatus(401);
             response.setContentType(
-                    MediaType.APPLICATION_JSON_VALUE);
+                    MediaType.APPLICATION_JSON_VALUE
+            );
             response.setCharacterEncoding("UTF-8");
 
             response.getWriter().write(
                     "{\"status\":401,"
-                            + "\"error\":\"Unauthorized\","
-                            + "\"message\":\"Autenticación requerida o inválida\"}");
+                    + "\"error\":\"Unauthorized\","
+                    + "\"message\":\"Autenticación requerida o inválida\"}"
+            );
         };
     }
 
@@ -50,40 +52,52 @@ public class SecurityConfig {
             HttpSecurity http,
             JwtService jwtService,
             UserRepository userRepository,
-            AuthenticationEntryPoint authenticationEntryPoint) throws Exception {
+            AuthenticationEntryPoint authenticationEntryPoint
+    ) throws Exception {
 
-        JwtAuthenticationFilter jwtFilter = new JwtAuthenticationFilter(
-                jwtService,
-                userRepository,
-                authenticationEntryPoint);
+        JwtAuthenticationFilter jwtFilter =
+                new JwtAuthenticationFilter(
+                        jwtService,
+                        userRepository,
+                        authenticationEntryPoint
+                );
 
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
-                .sessionManagement(session -> session.sessionCreationPolicy(
-                        SessionCreationPolicy.STATELESS))
-                .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint(
-                                authenticationEntryPoint)
-                        .accessDeniedHandler(
-                                (request, response, exception) -> {
-                                    response.setStatus(403);
-                                    response.setContentType(
-                                            MediaType.APPLICATION_JSON_VALUE);
-                                    response.setCharacterEncoding("UTF-8");
-                                    response.getWriter().write(
-                                            "{\"status\":403,"
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(
+                                SessionCreationPolicy.STATELESS
+                        )
+                )
+                .exceptionHandling(exceptions ->
+                        exceptions
+                                .authenticationEntryPoint(
+                                        authenticationEntryPoint
+                                )
+                                .accessDeniedHandler(
+                                        (request, response, exception) -> {
+                                            response.setStatus(403);
+                                            response.setContentType(
+                                                    MediaType.APPLICATION_JSON_VALUE
+                                            );
+                                            response.setCharacterEncoding("UTF-8");
+                                            response.getWriter().write(
+                                                    "{\"status\":403,"
                                                     + "\"error\":\"Forbidden\","
-                                                    + "\"message\":\"Acceso denegado\"}");
-                                }))
+                                                    + "\"message\":\"Acceso denegado\"}"
+                                            );
+                                        }
+                                )
+                )
                 .authorizeHttpRequests(auth -> auth
 
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/auth/register",
-                                "/api/auth/login")
-                        .permitAll()
+                                "/api/auth/login"
+                        ).permitAll()
 
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -92,13 +106,15 @@ public class SecurityConfig {
                                 "/api/departments",
                                 "/api/departments/**",
                                 "/api/profiles/*",
-                                "/api/profiles/*/posts")
-                        .permitAll()
+                                "/api/profiles/*/posts"
+                        ).permitAll()
 
-                        .anyRequest().authenticated())
+                        .anyRequest().authenticated()
+                )
                 .addFilterBefore(
                         jwtFilter,
-                        UsernamePasswordAuthenticationFilter.class);
+                        UsernamePasswordAuthenticationFilter.class
+                );
 
         return http.build();
     }

@@ -36,6 +36,7 @@ import com.proy.kchada.marketplace.FriendlyError;
 import com.proy.kchada.marketplace.MarketplaceClient;
 import com.proy.kchada.marketplace.PostItem;
 import com.proy.kchada.marketplace.PostPhotoCarousel;
+import com.proy.kchada.offline.OfflineEvents;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -52,9 +53,18 @@ import retrofit2.Response;
 
 public class PostDetailActivity extends AppCompatActivity {
 
-    public static final String EXTRA_POST_ID = "post_id";
 
-    private String postId;
+    private String postId = "";
+
+    private final OfflineEvents.Listener offlineListener = path -> {
+        if (postId != null
+                && !postId.isBlank()
+                && path.equals("network-connected")) {
+            loadPost();
+        }
+    };
+
+    public static final String EXTRA_POST_ID = "post_id";
     private PostItem currentPost;
     private EditText commentInput;
     private LinearLayout commentList;
@@ -352,12 +362,19 @@ public class PostDetailActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        com.proy.kchada.offline.OfflineEvents.register(offlineListener);
 
         if (postId != null
                 && !postId.isBlank()
                 && currentPost != null) {
             loadPost();
         }
+    }
+
+    @Override
+    protected void onPause() {
+        com.proy.kchada.offline.OfflineEvents.unregister(offlineListener);
+        super.onPause();
     }
 
     private void loadCurrentUser() {
@@ -811,6 +828,7 @@ public class PostDetailActivity extends AppCompatActivity {
 
         JsonObject request = new JsonObject();
         request.addProperty("text", text);
+        request.addProperty("clientCommentId", java.util.UUID.randomUUID().toString());
 
         View send = findViewById(R.id.detailSendComment);
         send.setEnabled(false);
@@ -833,7 +851,11 @@ public class PostDetailActivity extends AppCompatActivity {
                         if (response.isSuccessful()) {
                             commentInput.setText("");
                             loadComments();
-                            loadPost();
+                            if ("true".equalsIgnoreCase(response.headers().get("X-Kchada-Queued"))) {
+                                showStatus("Comentario guardado en el teléfono · pendiente de sincronización");
+                            } else {
+                                loadPost();
+                            }
                         } else {
                             commentInput.setError(
                                     FriendlyError.fromResponse(response)

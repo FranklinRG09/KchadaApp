@@ -18,7 +18,7 @@ public interface ChatApi {
     Call<JsonObject> getCurrentUser();
 
     @GET("api/chats")
-    Call<JsonArray> myChats();
+    Call<JsonArray> myChats(@Query("limit") int limit);
 
     @POST("api/chats")
     Call<JsonObject> openChat(

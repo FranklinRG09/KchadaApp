@@ -37,6 +37,7 @@ public final class PendingPostWorker extends Worker {
                 if (result.isSuccessful() && result.body() != null) {
                     snapshots.rememberPost(result.body());
                     store.remove(id);
+                    OfflineEvents.emit("posts-synced");
                 } else if (result.code() == 409) {
                     Response<JsonObject> existing = MarketplaceClient.api(getApplicationContext()).post(id).execute();
                     if (existing.isSuccessful() && existing.body() != null
@@ -45,6 +46,7 @@ public final class PendingPostWorker extends Worker {
                                     .equals(PendingPostStore.text(existing.body(), "title"))) {
                         snapshots.rememberPost(existing.body());
                         store.remove(id);
+                    OfflineEvents.emit("posts-synced");
                     } else {
                         store.fail(id, "Conflicto de identificador");
                     }

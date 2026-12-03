@@ -9,6 +9,8 @@ import java.util.concurrent.TimeUnit;
 
 import okhttp3.OkHttpClient;
 import com.proy.kchada.offline.OfflineSnapshotInterceptor;
+import com.proy.kchada.offline.OfflineMutationInterceptor;
+import com.proy.kchada.network.ApiConfig;
 import okhttp3.Request;
 
 import retrofit2.Retrofit;
@@ -62,10 +64,11 @@ public class RetrofitClient {
                                         builder.build()
                                 );
                             })
+                            .addInterceptor(new OfflineMutationInterceptor(appContext))
                             .addInterceptor(new OfflineSnapshotInterceptor(appContext))
                             .build();
 
-            String baseUrl = "https://api.18.234.239.84.sslip.io";
+            String baseUrl = ApiConfig.BASE_URL;
 
             retrofit = new Retrofit.Builder()
                     .baseUrl(baseUrl)

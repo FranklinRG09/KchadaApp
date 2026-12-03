@@ -45,6 +45,7 @@ public final class OfflineReactionWorker extends Worker {
                 Response<JsonObject> response = call.execute();
                 if (response.isSuccessful()) {
                     store.complete(id, like, target);
+                    OfflineEvents.emit("reaction-synced");
                 } else if (response.code() == 404 || response.code() == 403 || response.code() == 409) {
                     store.forget(id);
                 } else {

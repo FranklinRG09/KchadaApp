@@ -17,6 +17,7 @@ import com.proy.kchada.marketplace.PostItem;
 import com.proy.kchada.offline.PendingMessageStore;
 import com.proy.kchada.offline.PendingMessageWorker;
 import com.proy.kchada.offline.OfflineSnapshotStore;
+import com.proy.kchada.offline.OfflineEvents;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.Locale;
@@ -35,6 +36,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.proy.kchada.R;
 import com.proy.kchada.chat.ChatClient;
+import com.proy.kchada.chat.ChatRealtimeClient;
 import com.proy.kchada.chat.ChatItem;
 import com.proy.kchada.chat.MessageAdapter;
 import com.proy.kchada.chat.MessageItem;
@@ -80,19 +82,22 @@ public class ChatActivity extends AppCompatActivity {
     private TextView productName;
     private TextView productPrice;
     private View productCard;
-    private final Handler refreshHandler = new Handler(Looper.getMainLooper());
-    private final Runnable refreshTask = new Runnable() {
-        @Override public void run() {
-            if (isFinishing() || isDestroyed()) return;
-            renderMessages();
-            if (!chatId.isBlank() && !loadingMessages) loadMessages(false);
-            refreshHandler.postDelayed(this, 6500L);
-        }
-    };
+
+    private ChatRealtimeClient realtime;
 
     private boolean sending = false;
     private boolean loadingMessages = false;
     private boolean canLoadOlder = false;
+
+    private final OfflineEvents.Listener offlineListener = path -> {
+        if (path.equals("network-connected")
+                || path.equals("message-synced:" + chatId)) {
+
+            if (!chatId.isBlank() && !loadingMessages) {
+                loadMessages(false);
+            }
+        }
+    };
 
     private Call<JsonObject> activeSendCall;
     private Call<JsonArray> activeMessagesCall;
@@ -114,7 +119,11 @@ public class ChatActivity extends AppCompatActivity {
 
         bindViews();
         pendingStore = new PendingMessageStore(this);
-        currentUserId = getSharedPreferences("kchada_chat_identity_v1", MODE_PRIVATE)
+        realtime = new ChatRealtimeClient(this, changedChat -> {
+            if (changedChat.equals(chatId) && !loadingMessages) loadMessages(false);
+        });
+        currentUserId = OfflineSnapshotStore.currentUserId(this);
+        if (currentUserId.isBlank()) currentUserId = getSharedPreferences("kchada_chat_identity_v1", MODE_PRIVATE)
                 .getString(OfflineSnapshotStore.account(this), "");
         configureList();
         configureActions();
@@ -267,11 +276,10 @@ public class ChatActivity extends AppCompatActivity {
                         if (!response.isSuccessful()
                                 || response.body() == null) {
 
-                            showState(
-                                    "No pudimos verificar tu sesión."
-                            );
-
-                            btnSendMessage.setEnabled(false);
+                            if (currentUserId.isBlank()) {
+                                showState("Necesitas iniciar sesión con conexión al menos una vez.");
+                                btnSendMessage.setEnabled(false);
+                            }
                             return;
                         }
 
@@ -389,10 +397,8 @@ public class ChatActivity extends AppCompatActivity {
 
                         showLoading(false);
 
-                        showState(
-                                "No pudimos confirmar la apertura del chat. " +
-                                        "Revisa tus conversaciones antes de intentarlo nuevamente."
-                        );
+                        showState("No hay información local suficiente para abrir este chat. "
+                                + "Abre el producto con conexión al menos una vez.");
 
                         btnSendMessage.setEnabled(false);
                     }
@@ -776,13 +782,15 @@ public class ChatActivity extends AppCompatActivity {
         super.onResume();
         renderMessages();
         PendingMessageWorker.schedule(this);
-        refreshHandler.removeCallbacks(refreshTask);
-        refreshHandler.postDelayed(refreshTask, 3500L);
+        if (realtime != null) realtime.start();
+        OfflineEvents.register(offlineListener);
+        if (!chatId.isBlank() && !loadingMessages) loadMessages(false);
     }
 
     @Override
     protected void onPause() {
-        refreshHandler.removeCallbacks(refreshTask);
+        if (realtime != null) realtime.stop();
+        OfflineEvents.unregister(offlineListener);
         super.onPause();
     }
 

@@ -60,6 +60,10 @@ public final class PendingMessageWorker extends Worker {
                         .sendMessage(item.chatId, body).execute();
                 if (response.isSuccessful()) {
                     store.remove(item.id);
+                    OfflineEvents.emit("message-synced:" + item.chatId);
+                } else if (response.code() == 404
+                        && new OfflineMutationStore(getApplicationContext()).hasPendingChat(item.chatId)) {
+                    return Result.retry();
                 } else if (response.code() >= 400 && response.code() < 500
                         && response.code() != 408 && response.code() != 429) {
                     store.setFailed(item.id, true);

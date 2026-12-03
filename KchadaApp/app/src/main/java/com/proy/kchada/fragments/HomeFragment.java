@@ -37,6 +37,17 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 public class HomeFragment extends Fragment {
+
+
+    private boolean visible = false;
+    private boolean loading;
+    private final com.proy.kchada.offline.OfflineEvents.Listener offlineListener = path -> {
+        if (visible && ready() && (path.equals("network-connected")
+                || path.equals("posts-synced") || path.startsWith("/api/posts/"))) {
+            restoreHome();
+            if (!loading) refresh();
+        }
+    };
     private static final int PAGE_SIZE = 50;
     private static final long REFRESH_MS = 15000L;
 
@@ -46,8 +57,6 @@ public class HomeFragment extends Fragment {
     private Button allButton;
     private Button savedButton;
     private boolean savedMode;
-    private boolean loading;
-    private boolean visible;
     private int requestVersion;
     private String nextCursor;
     private Call<JsonArray> currentCall;
@@ -94,6 +103,7 @@ public class HomeFragment extends Fragment {
         super.onResume();
         if (!ready()) return;
         visible = true;
+        com.proy.kchada.offline.OfflineEvents.register(offlineListener);
         restoreHome();
         refresh();
         handler.removeCallbacks(refreshTask);
@@ -105,6 +115,7 @@ public class HomeFragment extends Fragment {
     @Override
     public void onPause() {
         visible = false;
+        com.proy.kchada.offline.OfflineEvents.unregister(offlineListener);
         handler.removeCallbacks(refreshTask);
         super.onPause();
     }

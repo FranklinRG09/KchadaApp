@@ -41,6 +41,11 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 public class ProfileFragment extends Fragment {
+    private boolean loading = false;
+    private final com.proy.kchada.offline.OfflineEvents.Listener offlineListener = path -> {
+        if (viewReady() && !loading
+                && (path.equals("network-connected") || path.equals("/api/profile/me"))) loadMe();
+    };
 
     private TextView initial;
     private TextView name;
@@ -62,7 +67,6 @@ public class ProfileFragment extends Fragment {
     private JsonObject current;
     private AlertDialog dialog;
 
-    private boolean loading = false;
     private final AutoRefresh offlineRefresh = new AutoRefresh(
             () -> { if (viewReady() && !loading) loadMe(); }, 20000L);
 
@@ -133,6 +137,7 @@ public class ProfileFragment extends Fragment {
     public void onResume() {
 
         super.onResume();
+        com.proy.kchada.offline.OfflineEvents.register(offlineListener);
 
         if (viewReady() && !loading) {
             loadMe();
@@ -142,6 +147,7 @@ public class ProfileFragment extends Fragment {
 
     @Override
     public void onPause() {
+        com.proy.kchada.offline.OfflineEvents.unregister(offlineListener);
         offlineRefresh.stop();
         super.onPause();
     }
@@ -859,12 +865,16 @@ public class ProfileFragment extends Fragment {
     }
 
     private void showDepartmentError(TextView error) {
-
-        error.setText(
-                "No se pudo cargar la lista de departamentos."
-        );
-
-        error.setVisibility(View.VISIBLE);
+        if (!dialogReady()) return;
+        List<String> values = new ArrayList<>(java.util.Arrays.asList(
+                "Ahuachapán", "Cabañas", "Chalatenango", "Cuscatlán",
+                "La Libertad", "La Paz", "La Unión", "Morazán", "San Miguel",
+                "San Salvador", "San Vicente", "Santa Ana", "Sonsonate", "Usulután"));
+        String previous = current == null ? "" : get(current, "department");
+        if (!previous.isBlank() && !values.contains(previous)) values.add(0, previous);
+        Spinner spinner = dialog.findViewById(R.id.editProfileDepartment);
+        if (spinner != null) setDepartments(spinner, values, previous);
+        error.setVisibility(View.GONE);
     }
 
     private boolean dialogReady() {
@@ -913,11 +923,21 @@ public class ProfileFragment extends Fragment {
                     return;
                 }
 
+                boolean pending = "true".equalsIgnoreCase(
+                        response.headers().get("X-Kchada-Queued"));
                 dialog.dismiss();
-                current = null;
                 loading = false;
-
-                loadMe();
+                if (pending) {
+                    if (current == null) current = new JsonObject();
+                    for (java.util.Map.Entry<String, JsonElement> field : changes.entrySet()) {
+                        current.add(field.getKey(), field.getValue());
+                    }
+                    applyProfile(current);
+                    finishLoading("Cambios guardados localmente · pendientes de sincronización");
+                } else {
+                    current = null;
+                    loadMe();
+                }
             }
 
             @Override

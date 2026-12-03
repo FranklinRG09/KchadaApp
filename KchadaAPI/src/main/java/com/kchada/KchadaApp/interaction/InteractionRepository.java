@@ -187,12 +187,14 @@ public class InteractionRepository {
 	public CommentResponse createComment(
 			String postId,
 			String authorId,
-			String text) {
+			String text,
+            String clientCommentId) {
 
 		DocumentReference postRef = firestore.collection("posts")
 				.document(postId);
 
-		String commentId = UUID.randomUUID().toString();
+		String commentId = (clientCommentId == null || clientCommentId.isBlank())
+                ? UUID.randomUUID().toString() : clientCommentId;
 
 		DocumentReference commentRef = postRef.collection("comments")
 				.document(commentId);
@@ -203,6 +205,17 @@ public class InteractionRepository {
 				firestore.runTransaction(transaction -> {
 
 					DocumentSnapshot post = transaction.get(postRef).get();
+                    DocumentSnapshot previous = transaction.get(commentRef).get();
+
+                    if (previous.exists()) {
+                        if (!authorId.equals(previous.getString("authorId"))
+                                || !text.equals(previous.getString("text"))) {
+                            throw new ApiException(HttpStatus.CONFLICT,
+                                    "Identificador ya utilizado para otro comentario");
+                        }
+                        return new CommentResponse(commentId, postId, authorId, text,
+                                previous.getDate("createdAt"));
+                    }
 
 					if (!post.exists()
 							|| "DELETED".equals(
